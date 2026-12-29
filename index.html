@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>دورة في دزاير</title>
+<meta name="claude:search" content="لعبة سيارات ثلاثية الأبعاد في أحياء مستوحاة من الجزائر العاصمة. تسوق طاكسي بأزرار اللمس نحو معالم مثل البريد المركزي ومقام الشهيد وتربح دنانير. A small Algiers taxi driving game.">
+<style>
+:root{color-scheme:light dark;--ink:#0d3b66;--paper:#fff;--go:#1f9d6b}
+@media(prefers-color-scheme:dark){:root{color-scheme:dark;--ink:#dceaff;--paper:#10243c}}
+html,body{margin:0;height:100%;overflow:hidden;touch-action:none;font-family:system-ui,"Geeza Pro",sans-serif;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+canvas{display:block}
+#hud{position:fixed;top:0;left:0;right:0;padding:calc(env(safe-area-inset-top,0px) + 8px) calc(env(safe-area-inset-right,0px) + 12px) 8px calc(env(safe-area-inset-left,0px) + 12px);background:var(--paper);color:var(--ink);font-weight:700;font-size:14px;display:flex;flex-wrap:wrap;gap:4px 16px;justify-content:space-between;border-bottom:4px solid #1d6fb8}
+.b{position:fixed;width:72px;height:72px;border-radius:50%;border:3px solid #0d3b66;background:rgba(255,255,255,.85);color:#0d3b66;font:700 24px system-ui;touch-action:none;bottom:calc(env(safe-area-inset-bottom,0px) + 18px)}
+#L{left:calc(env(safe-area-inset-left,0px) + 18px)}
+#R{left:calc(env(safe-area-inset-left,0px) + 100px)}
+#G{right:calc(env(safe-area-inset-right,0px) + 18px);background:#1f9d6b;color:#fff}
+#B{right:calc(env(safe-area-inset-right,0px) + 100px);background:#c8372d;color:#fff}
+</style>
+</head>
+<body>
+<div id="hud"><span id="st"></span><span id="ms"></span><span id="sc"></span></div>
+<button class="b" id="L" aria-label="يسار">◀</button><button class="b" id="R" aria-label="يمين">▶</button>
+<button class="b" id="G">زيد</button><button class="b" id="B">حبس</button>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+const T=THREE,sc=new T.Scene();sc.background=new T.Color('#9fd3f2');sc.fog=new T.Fog('#9fd3f2',90,260);
+const cam=new T.PerspectiveCamera(65,1,.5,400),ren=new T.WebGLRenderer({antialias:true});
+ren.setPixelRatio(Math.min(devicePixelRatio,2));document.body.appendChild(ren.domElement);
+function size(){ren.setSize(innerWidth,innerHeight);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix()}
+addEventListener('resize',size);size();
+sc.add(new T.HemisphereLight('#ffffff','#8a7d66',.85));const sun=new T.DirectionalLight('#fff1d0',.5);sun.position.set(40,80,20);sc.add(sun);
+const mat=c=>new T.MeshLambertMaterial({color:c});
+function box(w,h,d,c,x,y,z,p=sc){const m=new T.Mesh(new T.BoxGeometry(w,h,d),c.isMaterial?c:mat(c));m.position.set(x,y,z);p.add(m);return m}
+box(260,1,260,'#4a4d52',0,-.5,0);
+box(600,1,200,'#1c6ea4',0,-.6,-230);
+for(let i=-3;i<=3;i++)for(let j=-120;j<=120;j+=8){box(.4,.05,3,'#eee',i*40,.02,j);box(3,.05,.4,'#eee',j,.02,i*40)}
+function facade(){const c=document.createElement('canvas');c.width=c.height=64;const g=c.getContext('2d');g.fillStyle='#f6f2e8';g.fillRect(0,0,64,64);
+for(const x of[8,40]){g.fillStyle='#1d6fb8';g.fillRect(x,14,16,32);g.fillStyle='#0d3b66';g.fillRect(x+7,14,2,32);g.fillStyle='#333';g.fillRect(x-3,46,22,4)}
+return c}
+const fc=facade();
+function house(w,h,d,x,z){const t=new T.CanvasTexture(fc);t.wrapS=t.wrapT=T.RepeatWrapping;t.repeat.set(Math.round(w/4),Math.round(h/4));
+const s=new T.MeshLambertMaterial({map:t}),top=mat('#c9bda5');const m=new T.Mesh(new T.BoxGeometry(w,h,d),[s,s,top,top,s,s]);m.position.set(x,h/2,z);sc.add(m)}
+const marks=[
+{n:'البريد المركزي',i:0,j:0},{n:'مقام الشهيد',i:1,j:2},{n:'جامع الجزائر',i:2,j:-2},{n:'القصبة',i:-3,j:-2},{n:'ساحة أول ماي',i:-2,j:1}];
+const C=k=>k*40+20;
+for(let i=-3;i<3;i++)for(let j=-3;j<3;j++){
+const x=C(i),z=C(j),m=marks.find(m=>m.i==i&&m.j==j);
+box(28,.4,28,'#d8cbb0',x,.2,z);
+if(!m){for(const a of[-7,7])for(const b of[-7,7])house(12,8+4*((Math.abs(i*7+j*3+a+b))%3),12,x+a,z+b);continue}
+m.x=x;m.z=z;
+if(m.n=='البريد المركزي'){house(22,10,16,x,z);for(const a of[-7,0,7])box(4,7,1,'#0d3b66',x+a,3.5,z+8.2);const d=new T.Mesh(new T.SphereGeometry(5,16,8,0,7,0,1.6),mat('#fff'));d.position.set(x,10,z);sc.add(d)}
+if(m.n=='مقام الشهيد'){for(let k=0;k<3;k++){const a=k*2.094;const p=new T.Mesh(new T.TubeGeometry(new T.QuadraticBezierCurve3(new T.Vector3(Math.sin(a)*11,0,Math.cos(a)*11),new T.Vector3(Math.sin(a),16,Math.cos(a)),new T.Vector3(Math.sin(a)*2,34,Math.cos(a)*2)),20,1.6,8),mat('#d9d4c8'));p.position.set(x,0,z);sc.add(p)}box(5,3,5,'#b9b3a4',x,27,z)}
+if(m.n=='جامع الجزائر'){box(20,8,20,'#e8ddc4',x-2,4,z);box(5,48,5,'#d9c9a3',x+10,24,z+10);box(3,6,3,'#2f8f7a',x+10,51,z+10);const d=new T.Mesh(new T.SphereGeometry(7,16,8,0,7,0,1.6),mat('#2f8f7a'));d.position.set(x-2,8,z);sc.add(d)}
+if(m.n=='القصبة')for(let k=0;k<30;k++){const h=4+(k*7)%9;box(5,h,5,k%3?'#f4efe2':'#e3d6bd',x-11+(k%6)*4.4,h/2,z-10+Math.floor(k/6)*5)}
+if(m.n=='ساحة أول ماي'){box(20,.3,20,'#6fa35a',x,.6,z);for(const a of[-9,9])for(const b of[-9,0,9]){box(.8,7,.8,'#7a5a36',x+a,3.5,z+b);box(5,1,5,'#2e7d46',x+a,7,z+b)}}
+}
+function car(c){const g=new T.Group();box(2.6,1,4.6,c,0,1,0,g);box(2.3,.9,2.4,c,0,1.95,-.3,g);box(2.4,.6,2,'#24415c',0,2,-.3,g);
+for(const x of[-1.35,1.35])for(const z of[-1.5,1.5])box(.5,1,1,'#111',x,.5,z,g);
+for(const x of[-.8,.8]){box(.5,.3,.1,'#fff6b0',x,1.1,2.32,g);box(.5,.3,.1,'#d22',x,1.1,-2.32,g)}sc.add(g);return g}
+const me=car('#f5c518');box(1,.4,.6,'#fff',0,2.6,-.3,me);
+const others=['#fff','#c8372d','#9aa0a6','#1d6fb8','#fff','#2e7d46'].map((c,k)=>({g:car(c),line:((k%5)-2)*40,p:k*37-100,v:9+k,h:k%2,d:k%3?1:-1}));
+const beam=new T.Mesh(new T.CylinderGeometry(3,3,30,16,1,true),new T.MeshBasicMaterial({color:'#ffd21f',transparent:true,opacity:.45,side:2}));sc.add(beam);
+let x=2.8,z=62,a=Math.PI,v=0,money=0,t=0,goal,px,pz;
+function next(){t=(t+1)%marks.length;goal=marks[t];px=goal.x;pz=goal.z+(goal.z>0?-20:20);beam.position.set(px,15,pz);ms.textContent='وصّلني لـ '+goal.n}
+next();
+const k={};
+for(const[id,n]of[['L','l'],['R','r'],['G','g'],['B','b']]){const e=document.getElementById(id);e.onpointerdown=ev=>{k[n]=1;e.setPointerCapture(ev.pointerId)};e.onpointerup=e.onpointercancel=e.onlostpointercapture=()=>k[n]=0;e.oncontextmenu=ev=>ev.preventDefault()}
+const keys={ArrowLeft:'l',ArrowRight:'r',ArrowUp:'g',ArrowDown:'b'};
+onkeydown=e=>{if(keys[e.key])k[keys[e.key]]=1};onkeyup=e=>{if(keys[e.key])k[keys[e.key]]=0};
+const NS=['شارع زيغود يوسف','شارع حسيبة بن بوعلي','شارع ديدوش مراد','شارع العربي بن مهيدي','شارع عسلة حسين','شارع محمد الخامس','شارع كريم بلقاسم'];
+const EW=['جبهة البحر','شارع باب عزون','شارع عميروش','شارع باستور','شارع محمد بلوزداد','شارع طرابلس','طريق المدنية'];
+let last=performance.now();
+function loop(now){const d=Math.min((now-last)/1000,.05);last=now;
+v+=(k.g?18:0)*d;if(k.b)v-=30*d;v-=v*.5*d;v=Math.max(-8,Math.min(30,v));
+a+=((k.l?1:0)-(k.r?1:0))*1.9*d*Math.max(-1,Math.min(1,v/8));
+x+=Math.sin(a)*v*d;z+=Math.cos(a)*v*d;
+for(let i=-3;i<3;i++)for(let j=-3;j<3;j++){const dx=x-C(i),dz=z-C(j),H=15.5;if(Math.abs(dx)<H&&Math.abs(dz)<H){if(Math.abs(dx)>Math.abs(dz))x=C(i)+Math.sign(dx)*H;else z=C(j)+Math.sign(dz)*H;v*=.9}}
+x=Math.max(-126,Math.min(126,x));z=Math.max(-126,Math.min(126,z));
+for(const o of others){o.p+=o.v*o.d*d;if(Math.abs(o.p)>125)o.p=-125*o.d;const s=o.line+(o.h?o.d:-o.d)*3;
+o.g.position.set(o.h?o.p:s,0,o.h?s:o.p);o.g.rotation.y=o.h?o.d*Math.PI/2:(o.d>0?0:Math.PI);
+if(Math.hypot(o.g.position.x-x,o.g.position.z-z)<3.6&&Math.abs(v)>3){v=-v*.4;money=Math.max(0,money-20)}}
+if(Math.hypot(x-px,z-pz)<6){money+=200;next()}
+me.position.set(x,0,z);me.rotation.y=a;
+cam.position.set(x-Math.sin(a)*13,7.5,z-Math.cos(a)*13);cam.lookAt(x+Math.sin(a)*7,2,z+Math.cos(a)*7);
+const nx=Math.round(x/40),nz=Math.round(z/40);st.textContent=Math.abs(x-nx*40)<Math.abs(z-nz*40)?NS[nx+3]:EW[nz+3];
+const dist=Math.round(Math.hypot(x-px,z-pz)),diff=Math.atan2(Math.sin(Math.atan2(px-x,pz-z)-a),Math.cos(Math.atan2(px-x,pz-z)-a));
+sc_.textContent=money+' دج · '+(Math.abs(diff)<.6?'⬆️':Math.abs(diff)>2.5?'⬇️':diff>0?'⬅️':'➡️')+' '+dist+' م';
+ren.render(sc,cam);requestAnimationFrame(loop)}
+const sc_=document.getElementById('sc');
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>
